@@ -111,8 +111,8 @@
       scoreEl.textContent = score;
       coinsEl.textContent = coins;
       for (let i = 0; i < 8; i++) {
-        props.push({ side: -1, t: i / 8, style: i % 3 });
-        props.push({ side: 1, t: i / 8, style: (i + 1) % 3 });
+        props.push({ side: -1, t: i / 8, style: i % 2 });
+        props.push({ side: 1, t: i / 8, style: (i + 1) % 2 });
       }
     }
 
@@ -156,27 +156,31 @@
     function spawnObject() {
       const lane = Math.floor(Math.random() * 3);
       const r = Math.random();
-      const type = r < 0.38 ? "coin" : (r < 0.7 ? "dumbbell" : "pecfly");
+      const type = r < 0.36 ? "coin" : (r < 0.68 ? "dumbbell" : "pecfly");
       objects.push({ lane, t: 0.02, type });
     }
 
     function drawWorld() {
+      // Fond de salle : mur sombre avec bandeau lumineux orange
       const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-      skyGrad.addColorStop(0, "#0c0f16");
-      skyGrad.addColorStop(0.65, "#191e2b");
-      skyGrad.addColorStop(1, "#272f42");
+      skyGrad.addColorStop(0, "#0b0e15");
+      skyGrad.addColorStop(0.65, "#181d29");
+      skyGrad.addColorStop(1, "#252c3d");
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, canvas.width, horizonY);
 
       ctx.fillStyle = "#ff6600";
       ctx.fillRect(0, 32, canvas.width, 6);
+      ctx.fillStyle = "rgba(255, 102, 0, 0.16)";
+      ctx.fillRect(0, 38, canvas.width, 16);
 
+      // Traverses de plafond en perspective
       for (let i = 1; i <= 7; i++) {
         const k = i / 8;
         const yTop = k * horizonY;
         const spread = 120 + 220 * k;
         const cx = canvas.width / 2 + getCurveShift(0) * (1 - k);
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
         ctx.lineWidth = 1 + k * 2;
         ctx.beginPath();
         ctx.moveTo(cx - spread, yTop);
@@ -184,12 +188,14 @@
         ctx.stroke();
       }
 
+      // Sol latéral de la salle
       const groundGrad = ctx.createLinearGradient(0, horizonY, 0, canvas.height);
       groundGrad.addColorStop(0, "#171b24");
       groundGrad.addColorStop(1, "#090b0f");
       ctx.fillStyle = groundGrad;
       ctx.fillRect(0, horizonY, canvas.width, canvas.height - horizonY);
 
+      // Parois latérales façon couloir dynamique
       const wallSlices = 14;
       for (let i = 0; i < wallSlices; i++) {
         const t1 = i / wallSlices;
@@ -220,6 +226,7 @@
         ctx.fill();
       }
 
+      // Allée centrale à 3 voies
       const bands = 16;
       for (let i = 0; i < bands; i++) {
         const t1 = ((i / bands) + roadScroll) % 1;
@@ -244,7 +251,7 @@
         ctx.lineTo(p2.x + p2.halfRoad, p2.y);
         ctx.stroke();
 
-        ctx.strokeStyle = "rgba(255, 102, 0, 0.55)";
+        ctx.strokeStyle = "rgba(255, 102, 0, 0.58)";
         ctx.lineWidth = Math.max(1, 2.5 * p2.scale);
         [0.5, 1.5].forEach((pos) => {
           const d1 = project(pos, t1);
@@ -256,6 +263,7 @@
         });
       }
 
+      // Bordures lumineuses orange de l'allée
       const railSteps = 16;
       [-1, 1].forEach((side) => {
         ctx.strokeStyle = "#ff6600";
@@ -284,16 +292,27 @@
       ctx.fill();
 
       ctx.fillStyle = "#18181b";
-      roundedRectPath(x - 16 * s, y - 50 * s, 32 * s, 50 * s, 6 * s);
+      roundedRectPath(x - 16 * s, y - 52 * s, 32 * s, 52 * s, 6 * s);
       ctx.fill();
 
       ctx.fillStyle = "#ff6600";
-      roundedRectPath(x - 12 * s, y - 42 * s, 24 * s, 14 * s, 4 * s);
+      roundedRectPath(x - 12 * s, y - 44 * s, 24 * s, 12 * s, 4 * s);
       ctx.fill();
 
-      ctx.fillStyle = "#3f3f46";
-      roundedRectPath(x - 12 * s, y - 22 * s, 24 * s, 12 * s, 3 * s);
-      ctx.fill();
+      if (prop.style === 0) {
+        // Machine / station latérale
+        ctx.fillStyle = "#3f3f46";
+        roundedRectPath(x - 12 * s, y - 27 * s, 24 * s, 18 * s, 4 * s);
+        ctx.fill();
+      } else {
+        // Rack d'haltères latéral
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillRect(x - 19 * s, y - 27 * s, 38 * s, 4 * s);
+        ctx.fillRect(x - 19 * s, y - 14 * s, 38 * s, 4 * s);
+        ctx.fillStyle = "#090b0f";
+        ctx.fillRect(x - 14 * s, y - 31 * s, 5 * s, 12 * s);
+        ctx.fillRect(x + 9 * s, y - 31 * s, 5 * s, 12 * s);
+      }
     }
 
     function drawObject(obj) {
@@ -318,6 +337,7 @@
         ctx.lineWidth = Math.max(1.2, 2.2 * s);
         ctx.stroke();
       } else if (obj.type === "dumbbell") {
+        // Haltère
         ctx.fillStyle = "#cbd5e1";
         roundedRectPath(x - 22 * s, y - 16 * s, 44 * s, 6 * s, 3 * s);
         ctx.fill();
@@ -332,6 +352,7 @@
         ctx.fillRect(x - 26 * s, y - 15 * s, 11 * s, 3 * s);
         ctx.fillRect(x + 15 * s, y - 15 * s, 11 * s, 3 * s);
       } else {
+        // Machine Pec Fly
         ctx.fillStyle = "#18181b";
         roundedRectPath(x - 16 * s, y - 42 * s, 32 * s, 42 * s, 7 * s);
         ctx.fill();
@@ -366,10 +387,10 @@
       ctx.translate(x, y);
       ctx.rotate(tilt);
 
-      // Jambes élancées façon runner arcade (avec chaussures)
+      // Ensemble gris et noir : jambes (pantalon gris foncé + baskets noires)
       ctx.lineCap = "round";
       ctx.lineWidth = 7.5;
-      ctx.strokeStyle = "#18181b";
+      ctx.strokeStyle = "#3f3f46";
       ctx.beginPath();
       ctx.moveTo(-5, -22);
       ctx.lineTo(-8 + swing * 8, -4 + swing * 11);
@@ -377,15 +398,14 @@
       ctx.lineTo(8 - swing * 8, -4 - swing * 11);
       ctx.stroke();
 
-      // Chaussures
-      ctx.fillStyle = "#e2e8f0";
+      ctx.fillStyle = "#09090b";
       ctx.beginPath();
       ctx.arc(-8 + swing * 8, -2 + swing * 11, 4.5, 0, Math.PI * 2);
       ctx.arc(8 - swing * 8, -2 - swing * 11, 4.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bras articulés
-      ctx.strokeStyle = "#1f2937";
+      // Bras (ensemble gris et noir)
+      ctx.strokeStyle = "#27272a";
       ctx.lineWidth = 6.5;
       ctx.beginPath();
       ctx.moveTo(-13, -43);
@@ -394,136 +414,21 @@
       ctx.lineTo(20, -27 + swing * 9);
       ctx.stroke();
 
-      // Torse / veste sombre
-      ctx.fillStyle = "#111827";
+      // Veste / haut gris et noir
+      ctx.fillStyle = "#18181b";
       roundedRectPath(-13, -48, 26, 27, 6);
       ctx.fill();
-      ctx.fillStyle = "#374151";
-      ctx.fillRect(-13, -48, 6, 27);
-      ctx.fillRect(7, -48, 6, 27);
+      ctx.fillStyle = "#52525b";
+      ctx.fillRect(-13, -48, 7, 27);
+      ctx.fillRect(6, -48, 7, 27);
 
-      // Tête légèrement mise en avant (proportions style runner)
+      // Tête
       ctx.fillStyle = "#e6b89c";
       ctx.beginPath();
       ctx.arc(0, -61, 14, 0, Math.PI * 2);
       ctx.fill();
 
-      // Barbe poivre et sel
-      ctx.fillStyle = "#3f3f46";
+      // Barbe grise (monsieur âgé)
+      ctx.fillStyle = "#9ca3af";
       ctx.beginPath();
-      ctx.arc(0, -57.5, 13.2, 0.12 * Math.PI, 0.88 * Math.PI);
-      ctx.fill();
-      ctx.fillStyle = "#d4d4d8";
-      ctx.beginPath();
-      ctx.arc(0, -55, 7.8, 0.2 * Math.PI, 0.8 * Math.PI);
-      ctx.fill();
-
-      // Yeux
-      ctx.fillStyle = "#18181b";
-      ctx.beginPath();
-      ctx.arc(-5, -62.5, 1.8, 0, Math.PI * 2);
-      ctx.arc(5, -62.5, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Casquette grise
-      ctx.fillStyle = "#6b7280";
-      ctx.beginPath();
-      ctx.arc(0, -65.5, 14.5, Math.PI, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#4b5563";
-      roundedRectPath(-16, -67.5, 32, 5.5, 2.5);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    function loop() {
-      if (!gameOver) {
-        frame++;
-        roadScroll = (roadScroll + speed) % 1;
-        curvePhase += speed * 1.4;
-        curveAmp = Math.min(0.65, curveAmp + 0.002);
-
-        if (frame % 260 === 0) speed = Math.min(0.032, speed + 0.0015);
-        if (frame % 6 === 0) {
-          score++;
-          scoreEl.textContent = score;
-          if (score > bestScore) {
-            bestScore = score;
-            bestEl.textContent = bestScore;
-            localStorage.setItem("mowgli_best", bestScore);
-          }
-        }
-
-        currentLane += (laneIndex - currentLane) * 0.24;
-
-        if (jumpOffset > 0 || jumpVel > 0) {
-          jumpOffset += jumpVel;
-          jumpVel -= 0.7;
-          if (jumpOffset <= 0) {
-            jumpOffset = 0;
-            jumpVel = 0;
-          }
-        }
-
-        if (frame % Math.max(24, Math.floor(52 - speed * 850)) === 0) spawnObject();
-
-        props.forEach((pr) => {
-          pr.t += speed;
-          if (pr.t > 1.05) pr.t -= 1.05;
-        });
-
-        for (let i = objects.length - 1; i >= 0; i--) {
-          const obj = objects[i];
-          obj.t += speed;
-          if (obj.t > 0.84 && obj.t < 0.99 && Math.abs(obj.lane - currentLane) < 0.35) {
-            if (obj.type === "coin") {
-              coins++;
-              coinsEl.textContent = coins;
-              objects.splice(i, 1);
-              continue;
-            } else if (jumpOffset < 34) {
-              gameOver = true;
-            }
-          }
-          if (obj.t > 1.08) objects.splice(i, 1);
-        }
-      }
-
-      drawWorld();
-
-      const items = [
-        ...props.map((pr) => ({ kind: "prop", t: pr.t, data: pr })),
-        ...objects.map((ob) => ({ kind: "obj", t: ob.t, data: ob }))
-      ].sort((a, b) => a.t - b.t);
-
-      items.forEach((it) => {
-        if (it.kind === "prop") drawSideProp(it.data);
-        else drawObject(it.data);
-      });
-
-      const p = project(currentLane, 0.92);
-      const swing = Math.sin(frame * 0.42);
-      const bounce = jumpOffset > 0 ? jumpOffset : Math.abs(swing) * 4.5;
-      drawRunner(p.x, p.y, bounce, swing, (laneIndex - currentLane) * 0.18);
-
-      if (gameOver) {
-        ctx.fillStyle = "rgba(0,0,0,0.72)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#ff6600";
-        ctx.font = "bold 40px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("PERDU !", canvas.width / 2, canvas.height / 2 - 18);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "20px sans-serif";
-        ctx.fillText(`Score : ${score} | Pièces : ${coins}`, canvas.width / 2, canvas.height / 2 + 22);
-      }
-
-      requestAnimationFrame(loop);
-    }
-
-    resetGame();
-    loop();
-  </script>
-</body>
-</html>
+      ctx.arc(0, -57.5, 13.2, 0.12 * Math.PI, 0.88 * Math.PI
