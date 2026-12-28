@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mowgli el monstro 3D</title>
+  <title>Mowgli el monstro 3D - Gym Edition</title>
   <style>
     body {
       margin: 0;
@@ -12,15 +12,15 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: #07120c;
-      color: #f4f7f5;
+      background: #0b0d12;
+      color: #f8fafc;
       font-family: system-ui, -apple-system, sans-serif;
       user-select: none;
     }
     h1 {
       margin: 0 0 4px;
       font-size: 1.55rem;
-      color: #4ade80;
+      color: #ff6a00;
       letter-spacing: 0.4px;
     }
     #hud {
@@ -29,11 +29,11 @@
       font-weight: bold;
     }
     canvas {
-      border: 3px solid #4ade80;
+      border: 3px solid #ff6a00;
       border-radius: 12px;
       max-width: 96vw;
-      background: #14281d;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      background: #141821;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
     }
     .controls {
       margin-top: 10px;
@@ -47,13 +47,13 @@
       font-size: 1rem;
       border: none;
       border-radius: 8px;
-      background: #4ade80;
-      color: #0f172a;
+      background: #ff6a00;
+      color: #ffffff;
       font-weight: bold;
       cursor: pointer;
     }
     button:hover {
-      filter: brightness(1.06);
+      filter: brightness(1.08);
     }
   </style>
 </head>
@@ -80,7 +80,7 @@
     let bestScore = Number(localStorage.getItem("mowgli_best") || 0);
     bestEl.textContent = bestScore;
 
-    let laneIndex, currentLane, jumpOffset, jumpVel, speed, score, coins, gameOver, objects, trees, clouds, frame, roadScroll;
+    let laneIndex, currentLane, jumpOffset, jumpVel, speed, score, coins, gameOver, objects, racks, frame, roadScroll;
 
     function resetGame() {
       laneIndex = 1;
@@ -92,19 +92,14 @@
       coins = 0;
       gameOver = false;
       objects = [];
-      trees = [];
-      clouds = [
-        { x: 110, y: 58, scale: 0.9, drift: 0.14 },
-        { x: 350, y: 42, scale: 1.15, drift: 0.1 },
-        { x: 560, y: 72, scale: 0.8, drift: 0.17 }
-      ];
+      racks = [];
       frame = 0;
       roadScroll = 0;
       scoreEl.textContent = score;
       coinsEl.textContent = coins;
-      for (let i = 0; i < 8; i++) {
-        trees.push({ side: -1, t: i / 8, variant: i % 2 });
-        trees.push({ side: 1, t: i / 8, variant: (i + 1) % 2 });
+      for (let i = 0; i < 7; i++) {
+        racks.push({ side: -1, t: i / 7 });
+        racks.push({ side: 1, t: i / 7 });
       }
     }
 
@@ -143,37 +138,33 @@
     function spawnObject() {
       const lane = Math.floor(Math.random() * 3);
       const r = Math.random();
-      const type = r < 0.36 ? "coin" : (r < 0.68 ? "rock" : "monstro");
+      const type = r < 0.36 ? "coin" : (r < 0.68 ? "dumbbell" : "pecfly");
       objects.push({ lane, t: 0.02, type });
     }
 
-    function drawClouds() {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-      clouds.forEach((c) => {
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, 18 * c.scale, 0, Math.PI * 2);
-        ctx.arc(c.x + 16 * c.scale, c.y - 4 * c.scale, 22 * c.scale, 0, Math.PI * 2);
-        ctx.arc(c.x + 34 * c.scale, c.y + 2 * c.scale, 16 * c.scale, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    }
-
     function drawWorld() {
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-      skyGrad.addColorStop(0, "#0f2942");
-      skyGrad.addColorStop(0.65, "#1d4ed8");
-      skyGrad.addColorStop(1, "#6ee7b7");
-      ctx.fillStyle = skyGrad;
+      // Mur du fond de la salle de sport
+      const wallGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      wallGrad.addColorStop(0, "#11151f");
+      wallGrad.addColorStop(0.75, "#1b2232");
+      wallGrad.addColorStop(1, "#2a3347");
+      ctx.fillStyle = wallGrad;
       ctx.fillRect(0, 0, canvas.width, horizonY);
 
-      drawClouds();
+      // Néons / bandeaux lumineux au mur
+      ctx.fillStyle = "rgba(255, 106, 0, 0.25)";
+      ctx.fillRect(0, 42, canvas.width, 6);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(0, 92, canvas.width, 4);
 
-      const groundGrad = ctx.createLinearGradient(0, horizonY, 0, canvas.height);
-      groundGrad.addColorStop(0, "#166534");
-      groundGrad.addColorStop(1, "#052e16");
-      ctx.fillStyle = groundGrad;
+      // Sol caoutchouc de la salle
+      const floorGrad = ctx.createLinearGradient(0, horizonY, 0, canvas.height);
+      floorGrad.addColorStop(0, "#1d2430");
+      floorGrad.addColorStop(1, "#0c0f14");
+      ctx.fillStyle = floorGrad;
       ctx.fillRect(0, horizonY, canvas.width, canvas.height - horizonY);
 
+      // Couloir principal d'entraînement (3 voies)
       const bands = 14;
       for (let i = 0; i < bands; i++) {
         const t1 = ((i / bands) + roadScroll) % 1;
@@ -182,7 +173,7 @@
         const p2 = project(1, t2);
         if (p2.y <= p1.y) continue;
 
-        ctx.fillStyle = i % 2 === 0 ? "#28313d" : "#1f2732";
+        ctx.fillStyle = i % 2 === 0 ? "#2b303a" : "#22262f";
         ctx.beginPath();
         ctx.moveTo(p1.x - p1.halfRoad, p1.y);
         ctx.lineTo(p1.x + p1.halfRoad, p1.y);
@@ -192,8 +183,8 @@
         ctx.fill();
 
         if (i % 2 === 0) {
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-          ctx.lineWidth = Math.max(1, 3 * p2.scale);
+          ctx.strokeStyle = "rgba(255, 106, 0, 0.45)";
+          ctx.lineWidth = Math.max(1, 2.5 * p2.scale);
           [0.5, 1.5].forEach((pos) => {
             const d1 = project(pos, t1);
             const d2 = project(pos, t2);
@@ -205,9 +196,10 @@
         }
       }
 
+      // Lignes latérales orange type salle de sport
       const top = project(1, 0);
       const bot = project(1, 1);
-      ctx.strokeStyle = "#86efac";
+      ctx.strokeStyle = "#ff6a00";
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(top.x - top.halfRoad, top.y);
@@ -217,36 +209,32 @@
       ctx.stroke();
     }
 
-    function drawTree(tree) {
-      const p = project(tree.side === -1 ? -0.95 : 2.95, tree.t);
+    function drawSideRack(rack) {
+      const p = project(rack.side === -1 ? -0.95 : 2.95, rack.t);
       const s = p.scale;
-      const x = p.x + tree.side * 34 * s;
+      const x = p.x + rack.side * 34 * s;
       const y = p.y;
 
-      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      // Ombre au sol
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
       ctx.beginPath();
-      ctx.ellipse(x, y + 2 * s, 22 * s, 6 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 2 * s, 24 * s, 6 * s, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#5c2d0c";
-      ctx.fillRect(x - 5.5 * s, y - 46 * s, 11 * s, 46 * s);
-      ctx.fillStyle = "#7c3f12";
-      ctx.fillRect(x - 2 * s, y - 46 * s, 4 * s, 46 * s);
+      // Rack / station de musculation sur le côté
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(x - 16 * s, y - 56 * s, 6 * s, 56 * s);
+      ctx.fillRect(x + 10 * s, y - 56 * s, 6 * s, 56 * s);
+      ctx.fillStyle = "#ff6a00";
+      ctx.fillRect(x - 18 * s, y - 58 * s, 36 * s, 5 * s);
 
-      const foliageColor = tree.variant === 0 ? "#15803d" : "#166534";
-      const highlightColor = tree.variant === 0 ? "#22c55e" : "#16a34a";
-
-      ctx.fillStyle = foliageColor;
-      ctx.beginPath();
-      ctx.arc(x, y - 64 * s, 24 * s, 0, Math.PI * 2);
-      ctx.arc(x - 15 * s, y - 54 * s, 18 * s, 0, Math.PI * 2);
-      ctx.arc(x + 15 * s, y - 54 * s, 18 * s, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = highlightColor;
-      ctx.beginPath();
-      ctx.arc(x - 4 * s, y - 70 * s, 16 * s, 0, Math.PI * 2);
-      ctx.fill();
+      // Barres / disques rangés sur le rack
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(x - 20 * s, y - 34 * s, 40 * s, 4 * s);
+      ctx.fillRect(x - 20 * s, y - 18 * s, 40 * s, 4 * s);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(x - 14 * s, y - 38 * s, 5 * s, 12 * s);
+      ctx.fillRect(x + 9 * s, y - 38 * s, 5 * s, 12 * s);
     }
 
     function drawObject(obj) {
@@ -255,56 +243,52 @@
       const x = p.x;
       const y = p.y;
 
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.fillStyle = "rgba(0,0,0,0.38)";
       ctx.beginPath();
-      ctx.ellipse(x, y + 2 * s, 18 * s, 5 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 2 * s, 20 * s, 5 * s, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (obj.type === "coin") {
+        // Pièce / disque doré à ramasser
         const pulse = Math.abs(Math.cos(frame * 0.14 + obj.t * 10));
-        ctx.fillStyle = "#eab308";
+        ctx.fillStyle = "#f59e0b";
         ctx.beginPath();
         ctx.ellipse(x, y - 20 * s, Math.max(3 * s, 12 * s * pulse), 12 * s, 0, 0, Math.PI * 2);
         ctx.fill();
-
-        ctx.strokeStyle = "#fef08a";
+        ctx.strokeStyle = "#fde68a";
         ctx.lineWidth = Math.max(1, 2 * s);
         ctx.stroke();
-      } else if (obj.type === "rock") {
-        ctx.fillStyle = "#475569";
-        ctx.beginPath();
-        ctx.moveTo(x - 26 * s, y);
-        ctx.lineTo(x - 18 * s, y - 26 * s);
-        ctx.lineTo(x - 2 * s, y - 34 * s);
-        ctx.lineTo(x + 18 * s, y - 24 * s);
-        ctx.lineTo(x + 26 * s, y);
-        ctx.closePath();
-        ctx.fill();
+      } else if (obj.type === "dumbbell") {
+        // Haltère (barre chromée + deux gros disques noirs/orange)
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(x - 22 * s, y - 15 * s, 44 * s, 6 * s);
 
-        ctx.fillStyle = "#94a3b8";
-        ctx.beginPath();
-        ctx.moveTo(x - 15 * s, y - 24 * s);
-        ctx.lineTo(x - 2 * s, y - 34 * s);
-        ctx.lineTo(x + 6 * s, y - 20 * s);
-        ctx.closePath();
-        ctx.fill();
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(x - 25 * s, y - 25 * s, 10 * s, 25 * s);
+        ctx.fillRect(x + 15 * s, y - 25 * s, 10 * s, 25 * s);
+
+        ctx.fillStyle = "#ff6a00";
+        ctx.fillRect(x - 25 * s, y - 14 * s, 10 * s, 3 * s);
+        ctx.fillRect(x + 15 * s, y - 14 * s, 10 * s, 3 * s);
       } else {
-        ctx.fillStyle = "#991b1b";
-        ctx.beginPath();
-        ctx.roundRect ? ctx.roundRect(x - 20 * s, y - 38 * s, 40 * s, 38 * s, 6 * s) : ctx.rect(x - 20 * s, y - 38 * s, 40 * s, 38 * s);
-        ctx.fill();
-
-        ctx.fillStyle = "#ef4444";
-        ctx.fillRect(x - 17 * s, y - 35 * s, 34 * s, 28 * s);
-
-        ctx.fillStyle = "#fef08a";
-        ctx.fillRect(x - 11 * s, y - 27 * s, 8 * s, 8 * s);
-        ctx.fillRect(x + 3 * s, y - 27 * s, 8 * s, 8 * s);
-
+        // Machine Pec Fly (structure noire, dossier/siège et bras articulés)
         ctx.fillStyle = "#18181b";
-        ctx.fillRect(x - 8 * s, y - 25 * s, 3 * s, 4 * s);
-        ctx.fillRect(x + 6 * s, y - 25 * s, 3 * s, 4 * s);
-        ctx.fillRect(x - 9 * s, y - 13 * s, 18 * s, 4 * s);
+        ctx.fillRect(x - 16 * s, y - 42 * s, 32 * s, 42 * s);
+
+        // Siège et dossier rembourrés
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(x - 11 * s, y - 34 * s, 22 * s, 18 * s);
+        ctx.fillRect(x - 11 * s, y - 15 * s, 22 * s, 7 * s);
+
+        // Bras du Pec Fly sur les côtés
+        ctx.strokeStyle = "#ff6a00";
+        ctx.lineWidth = Math.max(2, 4 * s);
+        ctx.beginPath();
+        ctx.moveTo(x - 16 * s, y - 32 * s);
+        ctx.lineTo(x - 25 * s, y - 20 * s);
+        ctx.moveTo(x + 16 * s, y - 32 * s);
+        ctx.lineTo(x + 25 * s, y - 20 * s);
+        ctx.stroke();
       }
     }
 
@@ -320,6 +304,7 @@
       ctx.translate(x, y);
       ctx.rotate(tilt);
 
+      // Jambes
       ctx.lineCap = "round";
       ctx.lineWidth = 8.5;
       ctx.strokeStyle = "#18181b";
@@ -330,6 +315,7 @@
       ctx.lineTo(9 - swing * 6, -4 - swing * 10);
       ctx.stroke();
 
+      // Bras
       ctx.strokeStyle = "#1f2937";
       ctx.lineWidth = 7.5;
       ctx.beginPath();
@@ -339,6 +325,7 @@
       ctx.lineTo(21, -29 + swing * 8);
       ctx.stroke();
 
+      // Veste sombre
       ctx.fillStyle = "#111827";
       ctx.fillRect(-15, -52, 30, 31);
       ctx.fillStyle = "#374151";
@@ -351,6 +338,7 @@
       ctx.lineTo(0, -21);
       ctx.stroke();
 
+      // Tête + barbe poivre et sel + casquette grise
       ctx.fillStyle = "#e6b89c";
       ctx.beginPath();
       ctx.arc(0, -63, 12.5, 0, Math.PI * 2);
@@ -396,11 +384,6 @@
           }
         }
 
-        clouds.forEach((c) => {
-          c.x += c.drift;
-          if (c.x - 45 > canvas.width) c.x = -60;
-        });
-
         currentLane += (laneIndex - currentLane) * 0.22;
 
         if (jumpOffset > 0 || jumpVel > 0) {
@@ -414,9 +397,9 @@
 
         if (frame % Math.max(24, Math.floor(52 - speed * 850)) === 0) spawnObject();
 
-        trees.forEach((tr) => {
-          tr.t += speed;
-          if (tr.t > 1.05) tr.t -= 1.05;
+        racks.forEach((rk) => {
+          rk.t += speed;
+          if (rk.t > 1.05) rk.t -= 1.05;
         });
 
         for (let i = objects.length - 1; i >= 0; i--) {
@@ -439,12 +422,12 @@
       drawWorld();
 
       const items = [
-        ...trees.map((tr) => ({ kind: "tree", t: tr.t, data: tr })),
+        ...racks.map((rk) => ({ kind: "rack", t: rk.t, data: rk })),
         ...objects.map((ob) => ({ kind: "obj", t: ob.t, data: ob }))
       ].sort((a, b) => a.t - b.t);
 
       items.forEach((it) => {
-        if (it.kind === "tree") drawTree(it.data);
+        if (it.kind === "rack") drawSideRack(it.data);
         else drawObject(it.data);
       });
 
@@ -456,7 +439,7 @@
       if (gameOver) {
         ctx.fillStyle = "rgba(0,0,0,0.72)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#f87171";
+        ctx.fillStyle = "#ff6a00";
         ctx.font = "bold 40px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("PERDU !", canvas.width / 2, canvas.height / 2 - 18);
