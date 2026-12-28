@@ -205,4 +205,248 @@
       for (let i = 0; i < bands; i++) {
         const t1 = ((i / bands) + roadScroll) % 1;
         const t2 = Math.min(1, t1 + 1 / bands);
-        const p
+        const p1 = project(1, t1);
+        const p2 = project(1, t2);
+        if (p2.y <= p1.y) continue;
+
+        ctx.fillStyle = i % 2 === 0 ? "#272c38" : "#1d222c";
+        ctx.beginPath();
+        ctx.moveTo(p1.x - p1.halfRoad, p1.y);
+        ctx.lineTo(p1.x + p1.halfRoad, p1.y);
+        ctx.lineTo(p2.x + p2.halfRoad, p2.y + 1);
+        ctx.lineTo(p2.x - p2.halfRoad, p2.y + 1);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 102, 0, 0.58)";
+        ctx.lineWidth = Math.max(1, 2.5 * p2.scale);
+        [0.5, 1.5].forEach((pos) => {
+          const d1 = project(pos, t1);
+          const d2 = project(pos, t2);
+          ctx.beginPath();
+          ctx.moveTo(d1.x, d1.y);
+          ctx.lineTo(d2.x, d2.y);
+          ctx.stroke();
+        });
+      }
+
+      [-1, 1].forEach((side) => {
+        ctx.strokeStyle = "#ff6600";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        for (let i = 0; i <= 16; i++) {
+          const t = i / 16;
+          const p = project(1, t);
+          const rx = p.x + side * p.halfRoad;
+          if (i === 0) ctx.moveTo(rx, p.y);
+          else ctx.lineTo(rx, p.y);
+        }
+        ctx.stroke();
+      });
+    }
+
+    function drawSideProp(prop) {
+      const p = project(prop.side === -1 ? -0.92 : 2.92, prop.t);
+      const s = p.scale;
+      const x = p.x + prop.side * 34 * s;
+      const y = p.y;
+
+      ctx.fillStyle = "#18181b";
+      roundBox(x - 16 * s, y - 52 * s, 32 * s, 52 * s, 6 * s);
+      ctx.fill();
+
+      ctx.fillStyle = "#ff6600";
+      roundBox(x - 12 * s, y - 44 * s, 24 * s, 12 * s, 4 * s);
+      ctx.fill();
+
+      ctx.fillStyle = "#3f3f46";
+      roundBox(x - 12 * s, y - 27 * s, 24 * s, 18 * s, 4 * s);
+      ctx.fill();
+    }
+
+    function drawObject(obj) {
+      const p = project(obj.lane, obj.t);
+      const s = p.scale;
+      const x = p.x;
+      const y = p.y;
+
+      if (obj.type === "coin") {
+        const spin = Math.max(0.22, Math.abs(Math.cos(frame * 0.15 + obj.t * 8)));
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.ellipse(x, y - 21 * s, 12.5 * s * spin, 12.5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (obj.type === "dumbbell") {
+        ctx.fillStyle = "#cbd5e1";
+        roundBox(x - 22 * s, y - 16 * s, 44 * s, 6 * s, 3 * s);
+        ctx.fill();
+        ctx.fillStyle = "#111827";
+        roundBox(x - 26 * s, y - 26 * s, 11 * s, 26 * s, 4 * s);
+        ctx.fill();
+        roundBox(x + 15 * s, y - 26 * s, 11 * s, 26 * s, 4 * s);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#18181b";
+        roundBox(x - 16 * s, y - 42 * s, 32 * s, 42 * s, 7 * s);
+        ctx.fill();
+        ctx.fillStyle = "#334155";
+        roundBox(x - 11 * s, y - 34 * s, 22 * s, 17 * s, 5 * s);
+        ctx.fill();
+        ctx.strokeStyle = "#ff6600";
+        ctx.lineWidth = Math.max(2, 4.5 * s);
+        ctx.beginPath();
+        ctx.moveTo(x - 15 * s, y - 32 * s);
+        ctx.lineTo(x - 25 * s, y - 20 * s);
+        ctx.moveTo(x + 15 * s, y - 32 * s);
+        ctx.lineTo(x + 25 * s, y - 20 * s);
+        ctx.stroke();
+      }
+    }
+
+    function drawRunner(x, groundY, jumpY, swing, tilt) {
+      const y = groundY - jumpY;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+
+      ctx.lineCap = "round";
+      ctx.lineWidth = 7.5;
+      ctx.strokeStyle = "#3f3f46";
+      ctx.beginPath();
+      ctx.moveTo(-5, -22);
+      ctx.lineTo(-8 + swing * 8, -4 + swing * 11);
+      ctx.moveTo(5, -22);
+      ctx.lineTo(8 - swing * 8, -4 - swing * 11);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#27272a";
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(-13, -43);
+      ctx.lineTo(-20, -27 - swing * 9);
+      ctx.moveTo(13, -43);
+      ctx.lineTo(20, -27 + swing * 9);
+      ctx.stroke();
+
+      ctx.fillStyle = "#18181b";
+      roundBox(-13, -48, 26, 27, 6);
+      ctx.fill();
+      ctx.fillStyle = "#52525b";
+      ctx.fillRect(-13, -48, 7, 27);
+      ctx.fillRect(6, -48, 7, 27);
+
+      ctx.fillStyle = "#e6b89c";
+      ctx.beginPath();
+      ctx.arc(0, -61, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.beginPath();
+      ctx.arc(0, -57.5, 13.2, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = "#e5e7eb";
+      ctx.beginPath();
+      ctx.arc(0, -55, 7.8, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.fill();
+
+      ctx.fillStyle = "#71717a";
+      ctx.beginPath();
+      ctx.arc(0, -65.5, 14.5, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#52525b";
+      roundBox(-16, -67.5, 32, 5.5, 2.5);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function loop() {
+      if (!gameOver) {
+        frame++;
+        roadScroll = (roadScroll + speed) % 1;
+        curvePhase += speed * 1.4;
+        curveAmp = Math.min(0.65, curveAmp + 0.002);
+
+        if (frame % 260 === 0) speed = Math.min(0.032, speed + 0.0015);
+        if (frame % 6 === 0) {
+          score++;
+          scoreEl.textContent = score;
+          if (score > bestScore) {
+            bestScore = score;
+            bestEl.textContent = bestScore;
+            localStorage.setItem("mowgli_best", bestScore);
+          }
+        }
+
+        currentLane += (laneIndex - currentLane) * 0.24;
+
+        if (jumpOffset > 0 || jumpVel > 0) {
+          jumpOffset += jumpVel;
+          jumpVel -= 0.7;
+          if (jumpOffset <= 0) {
+            jumpOffset = 0;
+            jumpVel = 0;
+          }
+        }
+
+        if (frame % Math.max(24, Math.floor(52 - speed * 850)) === 0) spawnObject();
+
+        props.forEach((pr) => {
+          pr.t += speed;
+          if (pr.t > 1.05) pr.t -= 1.05;
+        });
+
+        for (let i = objects.length - 1; i >= 0; i--) {
+          const obj = objects[i];
+          obj.t += speed;
+          if (obj.t > 0.84 && obj.t < 0.99 && Math.abs(obj.lane - currentLane) < 0.35) {
+            if (obj.type === "coin") {
+              coins++;
+              coinsEl.textContent = coins;
+              objects.splice(i, 1);
+              continue;
+            } else if (jumpOffset < 34) {
+              gameOver = true;
+            }
+          }
+          if (obj.t > 1.08) objects.splice(i, 1);
+        }
+      }
+
+      drawWorld();
+
+      const items = [
+        ...props.map((pr) => ({ kind: "prop", t: pr.t, data: pr })),
+        ...objects.map((ob) => ({ kind: "obj", t: ob.t, data: ob }))
+      ].sort((a, b) => a.t - b.t);
+
+      items.forEach((it) => {
+        if (it.kind === "prop") drawSideProp(it.data);
+        else drawObject(it.data);
+      });
+
+      const p = project(currentLane, 0.92);
+      const swing = Math.sin(frame * 0.42);
+      const bounce = jumpOffset > 0 ? jumpOffset : Math.abs(swing) * 4.5;
+      drawRunner(p.x, p.y, bounce, swing, (laneIndex - currentLane) * 0.18);
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.72)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ff6600";
+        ctx.font = "bold 40px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PERDU !", canvas.width / 2, canvas.height / 2 - 18);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "20px sans-serif";
+        ctx.fillText("Score : " + score + " | Pièces : " + coins, canvas.width / 2, canvas.height / 2 + 22);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    resetGame();
+    loop();
+  </script>
+</body>
+</html>
