@@ -19,14 +19,20 @@
       overflow: hidden;
     }
     #hud-bar {
-      margin-bottom: 8px;
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
       text-align: center;
+      z-index: 10;
       text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+      pointer-events: none;
     }
     h1 {
       margin: 0;
       font-size: 1.5rem;
       color: #4ade80;
+      letter-spacing: 0.5px;
     }
     #hud {
       margin-top: 2px;
@@ -37,7 +43,7 @@
       border: 3px solid #4ade80;
       border-radius: 12px;
       max-width: 98vw;
-      max-height: 76vh;
+      max-height: 82vh;
       background: #14281d;
       box-shadow: 0 0 30px rgba(74, 222, 128, 0.25);
     }
@@ -47,6 +53,7 @@
       gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
+      z-index: 10;
     }
     button {
       padding: 10px 18px;
@@ -113,6 +120,7 @@
       }
     }
 
+    // Projection 3D vers 2D : lanePos (-1 = bord gauche, 0/1/2 = voies, 3 = bord droit)
     function project(lanePos, t) {
       const eased = Math.pow(t, 1.75);
       const y = horizonY + (baseY - horizonY) * eased;
@@ -151,7 +159,9 @@
 
     function spawnObject() {
       const lane = Math.floor(Math.random() * 3);
-      if (Math.random() < 0.38) {
+      const r = Math.random();
+      if (r < 0.38) {
+        // Série de 1 à 2 pièces
         objects.push({ lane, t: 0.02, type: "coin" });
       } else {
         objects.push({
@@ -163,6 +173,7 @@
     }
 
     function draw3DWorld() {
+      // Ciel coucher de soleil / jungle
       const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
       sky.addColorStop(0, "#0b2239");
       sky.addColorStop(0.65, "#1b4d3e");
@@ -170,9 +181,331 @@
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, canvas.width, horizonY);
 
+      // Soleil à l'horizon
       const sunGrad = ctx.createRadialGradient(canvas.width / 2, horizonY, 8, canvas.width / 2, horizonY, 120);
-      sunGrad.addColorStop(0, "rgba(253, 224, 71, 0.
-                           function drawTree3D(side, t, hFactor) {
+      sunGrad.addColorStop(0, "rgba(253, 224, 71, 0.85)");
+      sunGrad.addColorStop(0.4, "rgba(253, 224, 71, 0.25)");
+      sunGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, canvas.width, horizonY);
+
+      // Bandes d'herbe 3D qui défilent
+      const bands = 12;
+      for (let i = 0; i < bands; i++) {
+        const t1 = ((i / bands) + roadScroll) % 1;
+        const t2 = Math.min(1, t1 + 1 / bands);
+        const p1 = project(1, t1);
+        const p2 = project(1, t2);
+        if (p2.y <= p1.y) continue;
+
+        ctx.fillStyle = i % 2 === 0 ? "#166534" : "#14532d";
+        ctx.fillRect(0, p1.y, canvas.width, p2.y - p1.y + 1);
+
+        // Route asphaltée / terre 3D en alternance
+        ctx.fillStyle = i % 2 === 0 ? "#334155" : "#2b3648";
+        ctx.beginPath();
+        ctx.moveTo(p1.x - p1.halfRoad, p1.y);
+        ctx.lineTo(p1.x + p1.halfRoad, p1.y);
+        ctx.lineTo(p2.x + p2.halfRoad, p2.y + 1);
+        ctx.lineTo(p2.x - p2.halfRoad, p2.y + 1);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Bordures en relief 3D
+      const top = project(1, 0);
+      const bot = project(1, 1);
+
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(top.x - top.halfRoad, top.y);
+      ctx.lineTo(bot.x - bot.halfRoad, bot.y);
+      ctx.moveTo(top.x + top.halfRoad, top.y);
+      ctx.lineTo(bot.x + bot.halfRoad, bot.y);
+      ctx.stroke();
+
+      // Lignes pointillées des 3 voies
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([18, 16]);
+      ctx.lineDashOffset = -roadScroll * 220;
+      [0.5, 1.5].forEach((pos) => {
+        const pt = project(pos, 0);
+        const pb = project(pos, 1);
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+    }
+
+    function drawTree3D(side, t, hFactor) {
+      const p = project(side === -1 ? -0.95 : 2.95, t);
+      const s = p.scale * hFactor;
+      const x = p.x + side * 38 * p.scale;
+      const y = p.y;
+
+      // Ombre
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 2, 26 * s, 8 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tronc 3D
+      ctx.fillStyle = "#713f12";
+      ctx.fillRect(x - 6 * s, y - 48 * s, 12 * s, 48 * s);
+      ctx.fillStyle = "#854d0e";
+      ctx.fillRect(x - 2 * s, y - 48 * s, 8 * s, 48 * s);
+
+      // Feuillage en cônes superposés
+      const layers = [
+        { oy: -38, w: 32, h: 36, c1: "#14532d", c2: "#16a34a" },
+        { oy: -62, w: 26, h: 32, c1: "#15803d", c2: "#22c55e" },
+        { oy: -82, w: 18, h: 28, c1: "#16a34a", c2: "#4ade80" }
+      ];
+      layers.forEach((l) => {
+        ctx.fillStyle = l.c1;
+        ctx.beginPath();
+        ctx.moveTo(x, y + (l.oy - l.h) * s);
+        ctx.lineTo(x - l.w * s, y + l.oy * s);
+        ctx.lineTo(x, y + (l.oy + 4) * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = l.c2;
+        ctx.beginPath();
+        ctx.moveTo(x, y + (l.oy - l.h) * s);
+        ctx.lineTo(x + l.w * s, y + l.oy * s);
+        ctx.lineTo(x, y + (l.oy + 4) * s);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+
+    function drawObject3D(obj) {
+      const p = project(obj.lane, obj.t);
+      const s = p.scale;
+      const x = p.x;
+      const y = p.y;
+
+      // Ombre au sol
+      ctx.fillStyle = "rgba(0,0,0,0.4)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 2, 24 * s, 7 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (obj.type === "coin") {
+        const spin = Math.abs(Math.cos(frame * 0.1 + obj.t * 8));
+        const lift = 22 * s + Math.sin(frame * 0.12) * 4 * s;
+        ctx.fillStyle = "#ca8a04";
+        ctx.beginPath();
+        ctx.ellipse(x, y - lift, Math.max(3, 15 * s * spin), 15 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.ellipse(x - 1 * s, y - lift, Math.max(2, 11 * s * spin), 11 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (obj.type === "rock") {
+        // Rocher 3D facetté
+        const w = 28 * s;
+        const h = 30 * s;
+        ctx.fillStyle = "#475569";
+        ctx.beginPath();
+        ctx.moveTo(x - w, y);
+        ctx.lineTo(x - w * 0.65, y - h);
+        ctx.lineTo(x, y - h * 1.15);
+        ctx.lineTo(x + w * 0.7, y - h * 0.85);
+        ctx.lineTo(x + w, y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.moveTo(x - w * 0.65, y - h);
+        ctx.lineTo(x, y - h * 1.15);
+        ctx.lineTo(x + w * 0.15, y - h * 0.35);
+        ctx.lineTo(x - w * 0.4, y);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Cube Monstro 3D rouge avec yeux jaunes
+        const w = 22 * s;
+        const h = 40 * s;
+        const d = 10 * s;
+
+        // Face dessus
+        ctx.fillStyle = "#f87171";
+        ctx.beginPath();
+        ctx.moveTo(x - w, y - h);
+        ctx.lineTo(x - w + d * 0.5, y - h - d);
+        ctx.lineTo(x + w - d * 0.5, y - h - d);
+        ctx.lineTo(x + w, y - h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Face avant
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(x - w, y - h, w * 2, h);
+
+        // Yeux brillants
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(x - w * 0.55, y - h * 0.7, w * 0.35, h * 0.18);
+        ctx.fillRect(x + w * 0.2, y - h * 0.7, w * 0.35, h * 0.18);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(x - w * 0.42, y - h * 0.65, w * 0.12, h * 0.1);
+        ctx.fillRect(x + w * 0.32, y - h * 0.65, w * 0.12, h * 0.1);
+      }
+    }
+
+    function drawRunner(x, groundY, jumpY, runCycle, tilt) {
+      const shadowScale = Math.max(0.45, 1 - jumpY / 170);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+      ctx.beginPath();
+      ctx.ellipse(x, groundY + 4, 28 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const y = groundY - jumpY;
+      const swing = Math.sin(runCycle);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+
+      // Jambes en mouvement
+      ctx.lineCap = "round";
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = "#18181b";
+      ctx.beginPath();
+      ctx.moveTo(-7, -24);
+      ctx.lineTo(-10 + swing * 7, -4 + swing * 11);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#27272a";
+      ctx.beginPath();
+      ctx.moveTo(7, -24);
+      ctx.lineTo(10 - swing * 7, -4 - swing * 11);
+      ctx.stroke();
+
+      // Bras (veste sombre)
+      ctx.strokeStyle = "#1f2937";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(-15, -48);
+      ctx.lineTo(-22, -32 - swing * 9);
+      ctx.moveTo(15, -48);
+      ctx.lineTo(22, -32 + swing * 9);
+      ctx.stroke();
+
+      // Torse : t-shirt noir + veste sombre ouverte
+      ctx.fillStyle = "#111827";
+      ctx.beginPath();
+      ctx.roundRect(-15, -54, 30, 32, 7);
+      ctx.fill();
+
+      ctx.fillStyle = "#374151";
+      ctx.fillRect(-15, -54, 8, 32);
+      ctx.fillRect(7, -54, 8, 32);
+
+      // Tête
+      ctx.fillStyle = "#e6b89c";
+      ctx.beginPath();
+      ctx.arc(0, -66, 13.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Barbe courte poivre et sel
+      ctx.fillStyle = "#3f3f46";
+      ctx.beginPath();
+      ctx.arc(0, -62.5, 13, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = "#d4d4d8";
+      ctx.beginPath();
+      ctx.arc(0, -59.5, 7.5, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.fill();
+
+      // Casquette grise
+      ctx.fillStyle = "#6b7280";
+      ctx.beginPath();
+      ctx.arc(0, -69, 14, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#4b5563";
+      ctx.beginPath();
+      ctx.roundRect(-16, -71, 32, 6, 3);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function loop() {
+      if (!gameOver) {
+        frame++;
+        roadScroll = (roadScroll + speed * 0.95) % 1;
+        if (frame % 260 === 0) speed = Math.min(0.032, speed + 0.0015);
+        if (frame % 6 === 0) {
+          score++;
+          scoreEl.textContent = score;
+          if (score > bestScore) {
+            bestScore = score;
+            bestEl.textContent = bestScore;
+            localStorage.setItem("mowgli_best", bestScore);
+          }
+        }
+
+        currentLane += (laneIndex - currentLane) * 0.22;
+
+        if (jumpOffset > 0 || jumpVel > 0) {
+          jumpOffset += jumpVel;
+          jumpVel -= 0.68;
+          if (jumpOffset <= 0) {
+            jumpOffset = 0;
+            jumpVel = 0;
+          }
+        }
+
+        if (frame % Math.max(22, Math.floor(52 - speed * 850)) === 0) spawnObject();
+
+        trees.forEach((tr) => {
+          tr.t += speed * 0.95;
+          if (tr.t > 1.08) tr.t -= 1.08;
+        });
+
+        for (let i = objects.length - 1; i >= 0; i--) {
+          const obj = objects[i];
+          obj.t += speed;
+
+          if (obj.t > 0.84 && obj.t < 0.99 && Math.abs(obj.lane - currentLane) < 0.35) {
+            if (obj.type === "coin") {
+              coins++;
+              coinsEl.textContent = coins;
+              objects.splice(i, 1);
+              continue;
+            } else if (jumpOffset < 34) {
+              gameOver = true;
+            }
+          }
+
+          if (obj.t > 1.08) objects.splice(i, 1);
+        }
+      }
+
+      draw3DWorld();
+
+      // Trier arbres + objets de loin vers près pour la vraie profondeur 3D
+      const drawList = [
+        ...trees.map((tr) => ({ kind: "tree", t: tr.t, data: tr })),
+        ...objects.map((ob) => ({ kind: "obj", t: ob.t, data: ob }))
+      ].sort((a, b) => a.t - b.t);
+
+      drawList.forEach((item) => {
+        if (item.kind === "tree") drawTree3D(item.data.side, item.data.t, item.data.h);
+        else drawObject3D(item.data);
+      });
+
+      const playerPos = project(currentLane, 0.92);
+      const runCycle = jumpOffset > 0 ? frame * 0.12 : frame * 0.38;
+      const bounce = jumpOffset > 0 ? jumpOffset : Math.abs(Math.sin(frame * 0.38)) * 5;
+      drawRunner(playerPos.x, playerPos.y, bounce, runCycle, (laneIndex - currentLane) * 0.16);function drawTree3D(side, t, hFactor) {
       const p = project(side === -1 ? -0.95 : 2.95, t);
       const s = p.scale * hFactor;
       const x = p.x + side * 38 * p.scale;
