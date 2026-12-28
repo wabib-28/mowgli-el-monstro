@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Mon jeu - Mur avec photos</title>
+  <title>Mon jeu - Décor avec photos</title>
   <style>
     body {
       margin: 0;
@@ -10,48 +10,89 @@
       justify-content: center;
       align-items: center;
       height: 100vh;
-      background-color: #222;
+      background-color: #1a1a1a;
+      font-family: sans-serif;
     }
 
-    /* Le mur du jeu */
-    .mur {
-      position: relative;
-      width: 800px;
-      height: 500px;
-      background-color: #b8b0a2; /* Couleur du mur */
-      border: 10px solid #5c5346;
-      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.4);
-      display: flex;
-      justify-content: space-evenly;
-      align-items: center;
-    }
-
-    /* Cadre pour chaque photo */
-    .cadre {
-      background-color: #3b2f2f;
-      padding: 10px;
-      border: 4px solid #1e1717;
-      box-shadow: 5px 8px 15px rgba(0, 0, 0, 0.5);
-    }
-
-    .cadre img {
-      display: block;
-      width: 240px;
-      height: 240px;
-      object-fit: cover; /* Évite de déformer la photo */
+    canvas {
+      border: 6px solid #444;
+      background-color: #b8b0a2;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     }
   </style>
 </head>
 <body>
 
-  <div class="mur">
-    <div class="cadre">
-      <img src="photo1.jpg" alt="Photo 1">
-    </div>
-    <div class="cadre">
-      <img src="photo2.jpg" alt="Photo 2">
-    </div>
-  </div>
+  <canvas id="jeu" width="800" height="500"></canvas>
+
+  <script>
+    const canvas = document.getElementById("jeu");
+    const ctx = canvas.getContext("2d");
+
+    // 1. Chargement des 2 photos (doivent être dans le même dossier que ce fichier)
+    const photo1 = new Image();
+    photo1.src = "photo1.jpg";
+
+    const photo2 = new Image();
+    photo2.src = "photo2.jpg";
+
+    // Petit joueur pour tester le déplacement devant le mur
+    const joueur = { x: 380, y: 380, taille: 40, vitesse: 5 };
+    const touches = {};
+
+    window.addEventListener("keydown", (e) => touches[e.key] = true);
+    window.addEventListener("keyup", (e) => touches[e.key] = false);
+
+    function dessinerCadreEtPhoto(img, x, y, w, h) {
+      // Ombre du cadre sur le mur
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.fillRect(x + 8, y + 8, w + 20, h + 20);
+
+      // Cadre en bois
+      ctx.fillStyle = "#3b2f2f";
+      ctx.fillRect(x, y, w + 20, h + 20);
+
+      // Photo incrustée
+      if (img.complete) {
+        ctx.drawImage(img, x + 10, y + 10, w, h);
+      } else {
+        ctx.fillStyle = "#777";
+        ctx.fillRect(x + 10, y + 10, w, h);
+      }
+    }
+
+    function boucleJeu() {
+      // Déplacement du joueur
+      if (touches["ArrowLeft"] && joueur.x > 0) joueur.x -= joueur.vitesse;
+      if (touches["ArrowRight"] && joueur.x < canvas.width - joueur.taille) joueur.x += joueur.vitesse;
+      if (touches["ArrowUp"] && joueur.y > 320) joueur.y -= joueur.vitesse;
+      if (touches["ArrowDown"] && joueur.y < canvas.height - joueur.taille) joueur.y += joueur.vitesse;
+
+      // 2. Dessin du mur (arrière-plan)
+      ctx.fillStyle = "#b8b0a2";
+      ctx.fillRect(0, 0, canvas.width, 360);
+
+      // Plinthe en bas du mur
+      ctx.fillStyle = "#5c5346";
+      ctx.fillRect(0, 345, canvas.width, 15);
+
+      // Sol
+      ctx.fillStyle = "#6e6259";
+      ctx.fillRect(0, 360, canvas.width, 140);
+
+      // 3. Incrustation des 2 photos dans le mur
+      dessinerCadreEtPhoto(photo1, 130, 80, 180, 180);
+      dessinerCadreEtPhoto(photo2, 470, 80, 180, 180);
+
+      // 4. Dessin du joueur
+      ctx.fillStyle = "#2b7de9";
+      ctx.fillRect(joueur.x, joueur.y, joueur.taille, joueur.taille);
+
+      requestAnimationFrame(boucleJeu);
+    }
+
+    boucleJeu();
+  </script>
 
 </body>
 </html>
