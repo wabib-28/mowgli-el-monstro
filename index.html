@@ -99,7 +99,6 @@
       coinsEl.textContent = coins;
     }
 
-    // t va de 0 (horizon) à 1 (premier plan)
     function project(lanePos, t) {
       const eased = Math.pow(t, 1.55);
       const y = horizonY + (baseY - horizonY) * eased;
@@ -147,18 +146,15 @@
     }
 
     function drawPerspectiveRoad() {
-      // Ciel et jungle lointaine
       const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
       sky.addColorStop(0, "#0f291e");
       sky.addColorStop(1, "#234e37");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, canvas.width, horizonY);
 
-      // Sol de la jungle
       ctx.fillStyle = "#183827";
       ctx.fillRect(0, horizonY, canvas.width, canvas.height - horizonY);
 
-      // Trapèze de la route
       const centerX = canvas.width / 2;
       ctx.fillStyle = "#2b3a32";
       ctx.beginPath();
@@ -169,7 +165,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Bordures vertes
       ctx.strokeStyle = "#4ade80";
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -179,7 +174,6 @@
       ctx.lineTo(centerX + 175, baseY);
       ctx.stroke();
 
-      // Lignes des 3 voies
       ctx.strokeStyle = "rgba(255,255,255,0.35)";
       ctx.lineWidth = 2;
       [0.5, 1.5].forEach((pos) => {
@@ -189,7 +183,6 @@
         ctx.stroke();
       });
 
-      // Traverses qui défilent pour donner l'impression de vitesse
       ctx.strokeStyle = "rgba(74, 222, 128, 0.25)";
       ctx.lineWidth = 2;
       for (let i = 0; i < 10; i++) {
@@ -203,6 +196,81 @@
       }
     }
 
+    function drawRunner(x, groundY, jumpY, runCycle, tilt) {
+      // Ombre au sol (réduit légèrement quand il saute)
+      const shadowScale = Math.max(0.45, 1 - jumpY / 160);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(x, groundY + 2, 22 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const y = groundY - jumpY;
+      const swing = Math.sin(runCycle);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+
+      // Jambes animées
+      ctx.lineCap = "round";
+      ctx.lineWidth = 7;
+
+      const leftLegY = swing * 9;
+      const rightLegY = -swing * 9;
+
+      ctx.strokeStyle = "#1e3a8a";
+      ctx.beginPath();
+      ctx.moveTo(-6, -20);
+      ctx.lineTo(-9 + swing * 6, -4 + leftLegY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.beginPath();
+      ctx.moveTo(6, -20);
+      ctx.lineTo(9 - swing * 6, -4 + rightLegY);
+      ctx.stroke();
+
+      // Bras animés
+      ctx.strokeStyle = "#f4a261";
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(-11, -38);
+      ctx.lineTo(-16, -25 - swing * 8);
+      ctx.moveTo(11, -38);
+      ctx.lineTo(16, -25 + swing * 8);
+      ctx.stroke();
+
+      // Torse rouge / jungle
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.roundRect(-11, -42, 22, 24, 6);
+      ctx.fill();
+
+      // Tête
+      ctx.fillStyle = "#f6bd85";
+      ctx.beginPath();
+      ctx.arc(0, -52, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cheveux sombres ébouriffés
+      ctx.fillStyle = "#291d18";
+      ctx.beginPath();
+      ctx.arc(0, -55, 11.5, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-8, -62);
+      ctx.lineTo(-13, -68);
+      ctx.lineTo(-3, -65);
+      ctx.lineTo(2, -70);
+      ctx.lineTo(7, -64);
+      ctx.lineTo(13, -67);
+      ctx.lineTo(9, -60);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
     function loop() {
       if (!gameOver) {
         frame++;
@@ -213,7 +281,9 @@
           scoreEl.textContent = score;
         }
 
+        const prevLane = currentLane;
         currentLane += (laneIndex - currentLane) * 0.22;
+        const tilt = (currentLane - prevLane) * 1.4;
 
         if (jumpOffset > 0 || jumpVel > 0) {
           jumpOffset += jumpVel;
@@ -232,7 +302,6 @@
           const obj = objects[i];
           obj.t += speed;
 
-          // Zone de collision près du joueur (t autour de 0.88 - 0.98)
           if (obj.t > 0.86 && obj.t < 0.99 && Math.abs(obj.lane - currentLane) < 0.35) {
             if (obj.type === "coin") {
               coins++;
@@ -252,7 +321,6 @@
 
       drawPerspectiveRoad();
 
-      // Trier les objets de loin (petit t) vers près (grand t)
       const sorted = [...objects].sort((a, b) => a.t - b.t);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -266,11 +334,10 @@
         ctx.fillText(emoji, p.x, p.y - lift);
       });
 
-      // Dessiner Mowgli au premier plan
       const playerPos = project(currentLane, 0.92);
-      const hop = jumpOffset > 0 ? jumpOffset : Math.abs(Math.sin(frame * 0.3)) * 5;
-      ctx.font = "44px sans-serif";
-      ctx.fillText("🏃", playerPos.x, playerPos.y - hop);
+      const runCycle = jumpOffset > 0 ? frame * 0.12 : frame * 0.35;
+      const bounce = jumpOffset > 0 ? jumpOffset : Math.abs(Math.sin(frame * 0.35)) * 4;
+      drawRunner(playerPos.x, playerPos.y, bounce, runCycle, (laneIndex - currentLane) * 0.18);
 
       if (gameOver) {
         ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
