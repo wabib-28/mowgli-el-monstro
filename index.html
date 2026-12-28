@@ -16,25 +16,25 @@
     }
     #hud {
       position: fixed;
-      top: 12px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 18, 25, 0.85);
+      background: rgba(15, 18, 25, 0.88);
       border: 2px solid #ff6600;
-      border-radius: 12px;
-      padding: 8px 18px;
+      border-radius: 14px;
+      padding: 8px 20px;
       font-size: 1.05rem;
       font-weight: bold;
       z-index: 10;
       white-space: nowrap;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
     }
     #hud span {
       color: #ff6600;
     }
     #controls {
       position: fixed;
-      bottom: 18px;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
@@ -45,12 +45,12 @@
       background: #ff6600;
       color: #fff;
       border: none;
-      border-radius: 10px;
-      padding: 12px 20px;
+      border-radius: 12px;
+      padding: 12px 22px;
       font-size: 1rem;
       font-weight: bold;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
     }
     button:active {
       transform: scale(0.95);
@@ -58,7 +58,8 @@
     #gameover {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(9, 11, 15, 0.72);
+      backdrop-filter: blur(4px);
       display: none;
       flex-direction: column;
       align-items: center;
@@ -66,14 +67,21 @@
       z-index: 20;
       text-align: center;
     }
+    .gameover-card {
+      background: rgba(20, 24, 34, 0.95);
+      border: 2px solid #ff6600;
+      border-radius: 20px;
+      padding: 28px 36px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+    }
     #gameover h2 {
-      font-size: 2.6rem;
+      font-size: 2.4rem;
       color: #ff6600;
       margin: 0 0 8px;
     }
     #gameover p {
-      font-size: 1.25rem;
-      margin: 0 0 20px;
+      font-size: 1.2rem;
+      margin: 0 0 22px;
     }
   </style>
 </head>
@@ -87,9 +95,11 @@
   </div>
 
   <div id="gameover">
-    <h2>PERDU !</h2>
-    <p id="finalStats">Score : 0 | Pièces : 0</p>
-    <button id="btnRestart">Rejouer</button>
+    <div class="gameover-card">
+      <h2>PERDU !</h2>
+      <p id="finalStats">Score : 0 | Pièces : 0</p>
+      <button id="btnRestart">Rejouer</button>
+    </div>
   </div>
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -106,410 +116,41 @@
     // Scène & Caméra 3D façon Subway Surfers
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0c0e14);
-    scene.fog = new THREE.FogExp2(0x0c0e14, 0.018);
+    scene.fog = new THREE.FogExp2(0x0c0e14, 0.017);
 
-    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 140);
-    camera.position.set(0, 4.3, 8.2);
-    camera.lookAt(0, 1.8, -12);
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(0, 4.1, 7.8);
+    camera.lookAt(0, 1.9, -12);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
-    // Lumières de la salle
-    const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+    // Lumières
+    const ambient = new THREE.AmbientLight(0xffffff, 0.72);
     scene.add(ambient);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-    dirLight.position.set(6, 14, 8);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    dirLight.position.set(6, 15, 10);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const orangeGlow = new THREE.PointLight(0xff6600, 1.4, 40);
+    const rimLight = new THREE.DirectionalLight(0xff8833, 0.5);
+    rimLight.position.set(-5, 6, -10);
+    scene.add(rimLight);
+
+    const orangeGlow = new THREE.PointLight(0xff6600, 1.5, 42);
     orangeGlow.position.set(0, 6, -15);
     scene.add(orangeGlow);
 
-    // Matériaux partagés
+    // Matériaux
     const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.4, metalness: 0.7 });
     const matGreyMetal = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.8 });
     const matOrange = new THREE.MeshStandardMaterial({ color: 0xff6600, roughness: 0.35, metalness: 0.3 });
-    const matOrangeEmissive = new THREE.MeshStandardMaterial({ color: 0xff6600, emissive: 0xff5500, emissiveIntensity: 0.85 });
+    const matOrangeEmissive = new THREE.MeshStandardMaterial({ color: 0xff6600, emissive: 0xff5500, emissiveIntensity: 0.9 });
     const matWhiteLight = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdbeafe, emissiveIntensity: 1.0 });
-    const matFloor = new THREE.MeshStandardMaterial({ color: 0x1f232c, roughness: 0.85, metalness: 0.1 });
+    const matFloor = new THREE.MeshStandardMaterial({ color: 0x1d222b, roughness: 0.82, metalness: 0.12 });
     const matWall = new THREE.MeshStandardMaterial({ color: 0x13161d, roughness: 0.9 });
-    const matGold = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2 });
-
-    // Couloir infini de la salle
-    const laneWidth = 2.6;
-    const roadLen = 140;
-
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, roadLen), matFloor);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.z = -50;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    // Lignes orange au sol (séparation des 3 voies)
-    [-laneWidth * 1.5, -laneWidth / 2, laneWidth / 2, laneWidth * 1.5].forEach((x, idx) => {
-      const w = (idx === 0 || idx === 3) ? 0.16 : 0.08;
-      const line = new THREE.Mesh(new THREE.PlaneGeometry(w, roadLen), matOrangeEmissive);
-      line.rotation.x = -Math.PI / 2;
-      line.position.set(x, 0.02, -50);
-      scene.add(line);
-    });
-
-    // Murs latéraux + bandeaux orange
-    [-7, 7].forEach((x) => {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8, roadLen), matWall);
-      wall.position.set(x, 4, -50);
-      scene.add(wall);
-
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.28, roadLen), matOrangeEmissive);
-      stripe.position.set(x, 5.2, -50);
-      scene.add(stripe);
-    });
-
-    // Plafond sombre
-    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(14.5, roadLen), matWall);
-    ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.set(0, 8, -50);
-    scene.add(ceiling);
-
-    // Décor qui défile (piliers, néons, machines sur les côtés)
-    const decorItems = [];
-    for (let i = 0; i < 14; i++) {
-      const z = -i * 9.5 + 8;
-      const group = new THREE.Group();
-
-      // Néon plafond
-      const neon = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.14, 0.35), matWhiteLight);
-      neon.position.set(0, 7.85, 0);
-      group.add(neon);
-
-      // Piliers latéraux
-      [-6.55, 6.55].forEach((px) => {
-        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 0.5), matDarkMetal);
-        pillar.position.set(px, 4, 0);
-        group.add(pillar);
-      });
-
-      // Machines de sport décoratives à gauche et à droite de l'allée
-      [-5.2, 5.2].forEach((mx) => {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 1.4), matDarkMetal);
-        base.position.set(mx, 1.1, 0);
-        group.add(base);
-        const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.22, 1.45), matOrange);
-        topBar.position.set(mx, 2.25, 0);
-        group.add(topBar);
-      });
-
-      group.position.z = z;
-      scene.add(group);
-      decorItems.push(group);
-    }
-
-    // Personnage 3D : Vieux monsieur (casquette grise, barbe grise, ensemble gris/noir)
-    function createRunner() {
-      const player = new THREE.Group();
-      const matBlack = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.7 });
-      const matGrey = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.6 });
-      const matSkin = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.6 });
-      const matBeard = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.9 });
-
-      // Torse (veste grise et noire)
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.15, 0.52), matBlack);
-      torso.position.y = 1.65;
-      torso.castShadow = true;
-      player.add(torso);
-
-      const stripeL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.16, 0.54), matGrey);
-      stripeL.position.set(-0.35, 1.65, 0);
-      player.add(stripeL);
-      const stripeR = stripeL.clone();
-      stripeR.position.x = 0.35;
-      player.add(stripeR);
-
-      // Tête
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), matSkin);
-      head.position.y = 2.55;
-      head.castShadow = true;
-      player.add(head);
-
-      // Barbe grise (orientée vers l'avant = -Z, donc dos au joueur on voit les contours)
-      const beard = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.42), matBeard);
-      beard.position.set(0, 2.38, -0.18);
-      player.add(beard);
-
-      // Casquette grise
-      const capTop = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), matGrey);
-      capTop.position.y = 2.66;
-      player.add(capTop);
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 0.45), matGrey);
-      visor.position.set(0, 2.64, -0.36);
-      player.add(visor);
-
-      // Jambes
-      const legGeo = new THREE.BoxGeometry(0.3, 1.0, 0.32);
-      const leftLeg = new THREE.Mesh(legGeo, matBlack);
-      leftLeg.position.set(-0.24, 0.55, 0);
-      leftLeg.castShadow = true;
-      player.add(leftLeg);
-
-      const rightLeg = new THREE.Mesh(legGeo, matBlack);
-      rightLeg.position.set(0.24, 0.55, 0);
-      rightLeg.castShadow = true;
-      player.add(rightLeg);
-
-      // Bras
-      const armGeo = new THREE.BoxGeometry(0.24, 0.9, 0.24);
-      const leftArm = new THREE.Mesh(armGeo, matGrey);
-      leftArm.position.set(-0.6, 1.65, 0);
-      player.add(leftArm);
-
-      const rightArm = new THREE.Mesh(armGeo, matGrey);
-      rightArm.position.set(0.6, 1.65, 0);
-      player.add(rightArm);
-
-      player.userData = { leftLeg, rightLeg, leftArm, rightArm };
-      return player;
-    }
-
-    const player = createRunner();
-    scene.add(player);
-
-    // Création des obstacles 3D (Pec Fly, Haltères, Pièces)
-    function createPecFly() {
-      const g = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.0, 1.1), matDarkMetal);
-      base.position.y = 1.0;
-      base.castShadow = true;
-      g.add(base);
-
-      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 1.16), matGreyMetal);
-      cushion.position.set(0, 1.05, 0);
-      g.add(cushion);
-
-      // Bras orange articulés
-      [-0.95, 0.95].forEach((ax) => {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.2, 0.22), matOrange);
-        arm.position.set(ax, 1.35, 0.25);
-        arm.rotation.z = ax < 0 ? 0.35 : -0.35;
-        g.add(arm);
-      });
-      return g;
-    }
-
-    function createDumbbell() {
-      const g = new THREE.Group();
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.1, 10), matGreyMetal);
-      bar.rotation.z = Math.PI / 2;
-      bar.position.y = 0.55;
-      g.add(bar);
-
-      [-0.85, 0.85].forEach((wx) => {
-        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.28, 16), matDarkMetal);
-        plate.rotation.z = Math.PI / 2;
-        plate.position.set(wx, 0.55, 0);
-        g.add(plate);
-
-        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 16), matOrange);
-        ring.rotation.z = Math.PI / 2;
-        ring.position.set(wx, 0.55, 0);
-        g.add(ring);
-      });
-      return g;
-    }
-
-    function createCoin() {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 18), matGold);
-      mesh.rotation.x = Math.PI / 2;
-      mesh.position.y = 1.25;
-      return mesh;
-    }
-
-    // Variables de jeu
-    let lane = 1; // 0 = gauche, 1 = centre, 2 = droite
-    let targetX = 0;
-    let jumpY = 0;
-    let jumpVel = 0;
-    let speed = 0.42;
-    let score = 0;
-    let coins = 0;
-    let gameOver = false;
-    let frame = 0;
-    let activeObjects = [];
-
-    function resetGame() {
-      activeObjects.forEach((o) => scene.remove(o.mesh));
-      activeObjects = [];
-      lane = 1;
-      targetX = 0;
-      player.position.set(0, 0, 0);
-      jumpY = 0;
-      jumpVel = 0;
-      speed = 0.42;
-      score = 0;
-      coins = 0;
-      frame = 0;
-      gameOver = false;
-      scoreEl.textContent = "0";
-      coinsEl.textContent = "0";
-      gameOverEl.style.display = "none";
-    }
-
-    function moveLane(dir) {
-      if (gameOver) return;
-      lane = Math.max(0, Math.min(2, lane + dir));
-      targetX = (lane - 1) * laneWidth;
-    }
-
-    function jump() {
-      if (!gameOver && jumpY === 0) {
-        jumpVel = 0.32;
-      }
-    }
-
-    function spawn() {
-      const l = Math.floor(Math.random() * 3);
-      const x = (l - 1) * laneWidth;
-      const r = Math.random();
-      let type = "pecfly";
-      let mesh;
-      if (r < 0.38) {
-        type = "coin";
-        mesh = createCoin();
-      } else if (r < 0.7) {
-        type = "dumbbell";
-        mesh = createDumbbell();
-      } else {
-        type = "pecfly";
-        mesh = createPecFly();
-      }
-      mesh.position.x = x;
-      mesh.position.z = -95;
-      scene.add(mesh);
-      activeObjects.push({ type, lane: l, mesh });
-    }
-
-    // Contrôles Clavier + Boutons + Swipe mobile
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "q" || e.key === "a") moveLane(-1);
-      if (e.key === "ArrowRight" || e.key === "d") moveLane(1);
-      if (e.key === "ArrowUp" || e.key === " " || e.key === "z" || e.key === "w") {
-        e.preventDefault();
-        jump();
-      }
-    });
-
-    document.getElementById("btnLeft").onclick = () => moveLane(-1);
-    document.getElementById("btnRight").onclick = () => moveLane(1);
-    document.getElementById("btnJump").onclick = jump;
-    document.getElementById("btnRestart").onclick = resetGame;
-
-    let touchStartX = 0, touchStartY = 0;
-    window.addEventListener("touchstart", (e) => {
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    });
-    window.addEventListener("touchend", (e) => {
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) {
-        moveLane(dx > 0 ? 1 : -1);
-      } else if (dy < -30) {
-        jump();
-      }
-    });
-
-    window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // Boucle principale 3D
-    function animate() {
-      requestAnimationFrame(animate);
-
-      if (!gameOver) {
-        frame++;
-        if (frame % 260 === 0) speed = Math.min(0.95, speed + 0.04);
-        if (frame % 5 === 0) {
-          score++;
-          scoreEl.textContent = score;
-          if (score > bestScore) {
-            bestScore = score;
-            bestEl.textContent = bestScore;
-            localStorage.setItem("mowgli_3d_best", bestScore);
-          }
-        }
-
-        // Déplacement latéral fluide
-        player.position.x += (targetX - player.position.x) * 0.22;
-        player.rotation.z = (player.position.x - targetX) * 0.1;
-
-        // Saut
-        if (jumpY > 0 || jumpVel > 0) {
-          jumpY += jumpVel;
-          jumpVel -= 0.017;
-          if (jumpY <= 0) {
-            jumpY = 0;
-            jumpVel = 0;
-          }
-        }
-        player.position.y = jumpY;
-
-        // Animation de course
-        const swing = Math.sin(frame * 0.38) * 0.65;
-        player.userData.leftLeg.rotation.x = swing;
-        player.userData.rightLeg.rotation.x = -swing;
-        player.userData.leftArm.rotation.x = -swing * 0.8;
-        player.userData.rightArm.rotation.x = swing * 0.8;
-
-        // Défilement du décor
-        decorItems.forEach((d) => {
-          d.position.z += speed;
-          if (d.position.z > 12) d.position.z -= 14 * 9.5;
-        });
-
-        // Apparition des obstacles
-        if (frame % Math.max(24, Math.floor(48 - speed * 28)) === 0) spawn();
-
-        // Mise à jour & collisions
-        for (let i = activeObjects.length - 1; i >= 0; i--) {
-          const obj = activeObjects[i];
-          obj.mesh.position.z += speed;
-          if (obj.type === "coin") obj.mesh.rotation.z += 0.09;
-
-          const dz = Math.abs(obj.mesh.position.z - player.position.z);
-          const dx = Math.abs(obj.mesh.position.x - player.position.x);
-
-          if (dz < 1.15 && dx < 1.05) {
-            if (obj.type === "coin") {
-              coins++;
-              coinsEl.textContent = coins;
-              scene.remove(obj.mesh);
-              activeObjects.splice(i, 1);
-              continue;
-            } else if (jumpY < 1.35) {
-              gameOver = true;
-              finalStatsEl.textContent = "Score : " + score + " | Pièces : " + coins;
-              gameOverEl.style.display = "flex";
-            }
-          }
-
-          if (obj.mesh.position.z > 12) {
-            scene.remove(obj.mesh);
-            activeObjects.splice(i, 1);
-          }
-        }
-      }
-
-      renderer.render(scene, camera);
-    }
-
-    animate();
-  </script>
-</body>
-</html>
+    const matGold = new THREE.MeshStandardMaterial({ color: 0xf59
+                                                     const matGold = new THREE.MeshStandardMaterial({ color: 0xf59
