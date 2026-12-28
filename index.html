@@ -3,213 +3,288 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mowgli el monstro - Runner</title>
+  <title>Mowgli el monstro - 3D</title>
   <style>
     body {
       margin: 0;
-      min-height: 100vh;
-      display: flex;
+      overflow: hidden;
+      background: #0a140f;
+      font-family: system-ui, sans-serif;
+      color: white;
+      user-select: none;
+    }
+    #ui {
+      position: absolute;
+      top: 15px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    h1 { margin: 0; font-size: 1.5rem; color: #4ade80; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
+    #hud { font-size: 1.2rem; font-weight: bold; margin-top: 5px; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
+    #gameover {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: #0f1712;
-      color: #f4f7f5;
-      font-family: system-ui, sans-serif;
-      overflow: hidden;
+      z-index: 20;
     }
-    h1 { margin: 0 0 6px; font-size: 1.6rem; color: #4ade80; }
-    #hud { margin-bottom: 10px; font-size: 1.1rem; font-weight: bold; }
-    canvas {
-      background: #1f3326;
-      border: 4px solid #4ade80;
-      border-radius: 12px;
-      box-shadow: 0 0 25px rgba(74, 222, 128, 0.2);
-      touch-action: none;
-    }
-    .controls {
-      margin-top: 12px;
-      display: flex;
-      gap: 12px;
-    }
+    #gameover h2 { color: #f87171; font-size: 2.5rem; margin: 0 0 10px; }
     button {
-      padding: 10px 20px;
-      font-size: 1rem;
+      padding: 12px 24px;
+      font-size: 1.1rem;
       border: none;
       border-radius: 8px;
       background: #4ade80;
       color: #0f172a;
       font-weight: bold;
       cursor: pointer;
+      pointer-events: auto;
+      margin-top: 15px;
     }
-    button:active { transform: scale(0.95); }
-    p { font-size: 0.9rem; color: #9ca3af; margin-top: 8px; }
+    #controls {
+      position: absolute;
+      bottom: 20px;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      z-index: 10;
+    }
+    #controls button {
+      margin: 0;
+      padding: 12px 18px;
+      opacity: 0.85;
+    }
   </style>
+  <!-- Chargement de la librairie 3D Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-  <h1>Mowgli el monstro</h1>
-  <div id="hud">Score : <span id="score">0</span> | Pièces : <span id="coins">0</span></div>
-  <canvas id="game" width="360" height="540"></canvas>
-  <div class="controls">
+
+  <div id="ui">
+    <h1>Mowgli el monstro 3D</h1>
+    <div id="hud">Score : <span id="score">0</span> | Pièces : <span id="coins">0</span></div>
+  </div>
+
+  <div id="controls">
     <button id="btnLeft">⬅️</button>
-    <button id="btnRestart">Rejouer</button>
+    <button id="btnJump">⬆️ Sauter</button>
     <button id="btnRight">➡️</button>
   </div>
-  <p>Utilise les flèches ⬅️ ➡️ ou les boutons pour changer de voie !</p>
+
+  <div id="gameover">
+    <h2>PERDU !</h2>
+    <div id="finalScore" style="font-size: 1.3rem;"></div>
+    <button id="btnRestart">Rejouer</button>
+  </div>
 
   <script>
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
+    // --- CONFIGURATION DE LA SCÈNE 3D ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x132a1c);
+    scene.fog = new THREE.Fog(0x132a1c, 15, 65); // Brouillard au loin pour la profondeur
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 4.5, 8);
+    camera.lookAt(0, 1, -5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Lumières
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, 15, 10);
+    scene.add(dirLight);
+
+    // --- DÉCOR (PISTE & HERBE) ---
+    const groundGeo = new THREE.PlaneGeometry(80, 120);
+    const groundMat = new THREE.MeshLambertMaterial({ color: 0x1b4332 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.z = -40;
+    scene.add(ground);
+
+    const roadGeo = new THREE.PlaneGeometry(9, 120);
+    const roadMat = new THREE.MeshLambertMaterial({ color: 0x2d3748 });
+    const road = new THREE.Mesh(roadGeo, roadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, 0.02, -40);
+    scene.add(road);
+
+    // Lignes blanches entre les 3 voies
+    const lineGeo = new THREE.PlaneGeometry(0.15, 120);
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+    [-1.5, 1.5].forEach(xPos => {
+      const line = new THREE.Mesh(lineGeo, lineMat);
+      line.rotation.x = -Math.PI / 2;
+      line.position.set(xPos, 0.04, -40);
+      scene.add(line);
+    });
+
+    // --- PERSONNAGE : MOWGLI ---
+    const player = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(0.9, 1.2, 0.6),
+      new THREE.MeshLambertMaterial({ color: 0x3b82f6 }) // T-shirt bleu
+    );
+    body.position.y = 0.6;
+    player.add(body);
+
+    const head = new THREE.Mesh(
+      new THREE.BoxGeometry(0.65, 0.65, 0.65),
+      new THREE.MeshLambertMaterial({ color: 0xfcd34d }) // Tête
+    );
+    head.position.y = 1.55;
+    player.add(head);
+
+    scene.add(player);
+
+    // --- VARIABLES DU JEU ---
+    const lanes = [-3, 0, 3];
+    let laneIndex = 1;
+    let speed = 0.45;
+    let score = 0;
+    let coins = 0;
+    let gameOver = false;
+    let frame = 0;
+
+    // Variables de saut
+    let isJumping = false;
+    let velocityY = 0;
+    const gravity = -0.025;
+
+    let obstacles = [];
+    let coinItems = [];
+    let trees = [];
+
     const scoreEl = document.getElementById("score");
     const coinsEl = document.getElementById("coins");
+    const gameOverEl = document.getElementById("gameover");
+    const finalScoreEl = document.getElementById("finalScore");
 
-    const lanes = [70, 180, 290]; // Positions X des 3 voies
-    let laneIndex, mowgliY, speed, score, coins, gameOver, obstacles, items, stripeY, frame;
-
-    function resetGame() {
-      laneIndex = 1; // Voie du milieu
-      mowgliY = 440;
-      speed = 5;
-      score = 0;
-      coins = 0;
-      gameOver = false;
-      obstacles = [];
-      items = [];
-      stripeY = 0;
-      frame = 0;
-      scoreEl.textContent = score;
-      coinsEl.textContent = coins;
+    // --- CRÉATION DES OBJETS ---
+    function spawnObstacle() {
+      const lane = Math.floor(Math.random() * 3);
+      const isMonstro = Math.random() < 0.5;
+      const geo = isMonstro ? new THREE.BoxGeometry(1.4, 1.6, 1.4) : new THREE.BoxGeometry(1.8, 1.0, 1.2);
+      const mat = new THREE.MeshLambertMaterial({ color: isMonstro ? 0xef4444 : 0x9ca3af });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(lanes[lane], isMonstro ? 0.8 : 0.5, -60);
+      scene.add(mesh);
+      obstacles.push({ mesh, lane });
     }
 
+    function spawnCoin() {
+      const lane = Math.floor(Math.random() * 3);
+      const geo = new THREE.CylinderGeometry(0.45, 0.45, 0.15, 12);
+      const mat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.x = Math.PI / 2;
+      mesh.position.set(lanes[lane], 0.8, -60);
+      scene.add(mesh);
+      coinItems.push({ mesh, lane });
+    }
+
+    function spawnTree() {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const xPos = side * (6.5 + Math.random() * 8);
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2, 0.5), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+      trunk.position.y = 1;
+      const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.8, 3.5, 6), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
+      leaves.position.y = 3.2;
+      tree.add(trunk, leaves);
+      tree.position.set(xPos, 0, -65);
+      scene.add(tree);
+      trees.push(tree);
+    }
+
+    // --- CONTRÔLES ---
     function changeLane(dir) {
       if (gameOver) return;
       laneIndex = Math.max(0, Math.min(2, laneIndex + dir));
     }
 
+    function jump() {
+      if (gameOver || isJumping) return;
+      isJumping = true;
+      velocityY = 0.42;
+    }
+
     window.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft" || e.key === "q" || e.key === "a") changeLane(-1);
       if (e.key === "ArrowRight" || e.key === "d") changeLane(1);
+      if (e.key === "ArrowUp" || e.key === " " || e.key === "z" || e.key === "w") jump();
     });
 
     document.getElementById("btnLeft").addEventListener("click", () => changeLane(-1));
     document.getElementById("btnRight").addEventListener("click", () => changeLane(1));
+    document.getElementById("btnJump").addEventListener("click", jump);
     document.getElementById("btnRestart").addEventListener("click", resetGame);
 
-    function spawnStuff() {
-      const r = Math.random();
-      const lane = Math.floor(Math.random() * 3);
-      if (r < 0.65) {
-        // Obstacle (Monstro ou Rocher)
-        obstacles.push({
-          lane: lane,
-          y: -50,
-          emoji: Math.random() < 0.5 ? "👾" : "🪨"
-        });
-      } else {
-        // Fruit / Pièce
-        items.push({
-          lane: lane,
-          y: -50,
-          emoji: "🍎"
-        });
-      }
+    function resetGame() {
+      obstacles.forEach(o => scene.remove(o.mesh));
+      coinItems.forEach(c => scene.remove(c.mesh));
+      trees.forEach(t => scene.remove(t));
+      obstacles = [];
+      coinItems = [];
+      trees = [];
+
+      laneIndex = 1;
+      player.position.set(0, 0, 0);
+      speed = 0.45;
+      score = 0;
+      coins = 0;
+      frame = 0;
+      isJumping = false;
+      velocityY = 0;
+      gameOver = false;
+
+      scoreEl.textContent = score;
+      coinsEl.textContent = coins;
+      gameOverEl.style.display = "none";
     }
 
-    function drawRoad() {
-      // Herbe sur les côtés
-      ctx.fillStyle = "#16261b";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // --- BOUCLE D'ANIMATION ---
+    function animate() {
+      requestAnimationFrame(animate);
 
-      // Piste de course
-      ctx.fillStyle = "#2d4032";
-      ctx.fillRect(20, 0, canvas.width - 40, canvas.height);
-
-      // Lignes pointillées qui défilent
-      ctx.strokeStyle = "#4ade80";
-      ctx.lineWidth = 4;
-      ctx.setLineDash([25, 25]);
-      ctx.lineDashOffset = -stripeY;
-
-      ctx.beginPath();
-      ctx.moveTo(125, 0);
-      ctx.lineTo(125, canvas.height);
-      ctx.moveTo(235, 0);
-      ctx.lineTo(235, canvas.height);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    function loop() {
       if (!gameOver) {
         frame++;
-        stripeY = (stripeY + speed) % 50;
-
-        // Accélération progressive
-        if (frame % 300 === 0) speed += 0.5;
-
-        // Score de distance
-        if (frame % 10 === 0) {
+        if (frame % 250 === 0) speed += 0.04; // Accélère doucement
+        if (frame % 8 === 0) {
           score++;
           scoreEl.textContent = score;
         }
 
-        // Apparition des obstacles / fruits
-        if (frame % Math.max(25, Math.floor(65 - speed * 3)) === 0) {
-          spawnStuff();
-        }
+        // Déplacement fluide vers la voie choisie
+        player.position.x += (lanes[laneIndex] - player.position.x) * 0.2;
 
-        // Déplacement des obstacles
-        for (let i = obstacles.length - 1; i >= 0; i--) {
-          obstacles[i].y += speed;
-          if (obstacles[i].lane === laneIndex && Math.abs(obstacles[i].y - mowgliY) < 35) {
-            gameOver = true;
+        // Gestion du saut
+        if (isJumping) {
+          player.position.y += velocityY;
+          velocityY += gravity;
+          if (player.position.y <= 0) {
+            player.position.y = 0;
+            isJumping = false;
           }
-          if (obstacles[i].y > canvas.height + 50) obstacles.splice(i, 1);
+        } else {
+          // Petit rebond de course
+          player.position.y = Math.abs(Math.sin(frame * 0.35)) * 0.15;
         }
 
-        // Déplacement des fruits
-        for (let i = items.length - 1; i >= 0; i--) {
-          items[i].y += speed;
-          if (items[i].lane === laneIndex && Math.abs(items[i].y - mowgliY) < 35) {
-            coins++;
-            coinsEl.textContent = coins;
-            items.splice(i, 1);
-            continue;
-          }
-          if (items[i].y > canvas.height + 50) items.splice(i, 1);
-        }
-      }
+        // Apparitions
+        if (frame % Math.max(25, Math.floor(55 - speed * 25)) === 0) spawnObstacle();
+        if (frame % 45 === 0) spawnCoin();
+        if (frame % 12 === 0) spawnTree();
 
-      drawRoad();
-
-      ctx.font = "38px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      // Dessiner les fruits
-      items.forEach(it => ctx.fillText(it.emoji, lanes[it.lane], it.y));
-
-      // Dessiner les obstacles
-      obstacles.forEach(ob => ctx.fillText(ob.emoji, lanes[ob.lane], ob.y));
-
-      // Dessiner Mowgli
-      ctx.fillText("🏃", lanes[laneIndex], mowgliY);
-
-      if (gameOver) {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#f87171";
-        ctx.font = "bold 32px sans-serif";
-        ctx.fillText("PERDU !", canvas.width / 2, canvas.height / 2 - 20);
-        ctx.fillStyle = "#fff";
-        ctx.font = "20px sans-serif";
-        ctx.fillText("Score : " + score, canvas.width / 2, canvas.height / 2 + 20);
-      }
-
-      requestAnimationFrame(loop);
-    }
-
-    resetGame();
-    loop();
-  </script>
-</body>
-</html>
+        // Déplacement des
