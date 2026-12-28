@@ -5,96 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>Mowgli el monstro 3D</title>
   <style>
-    body {
-      margin: 0;
-      overflow: hidden;
-      background: #090b0f;
-      font-family: system-ui, -apple-system, sans-serif;
-      color: #fff;
-      user-select: none;
-      touch-action: none;
-    }
-    #hud {
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 18, 25, 0.88);
-      border: 2px solid #ff6600;
-      border-radius: 14px;
-      padding: 8px 20px;
-      font-size: 1.05rem;
-      font-weight: bold;
-      z-index: 10;
-      white-space: nowrap;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-    }
-    #hud span {
-      color: #ff6600;
-    }
-    #controls {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 12px;
-      z-index: 10;
-    }
-    button {
-      background: #ff6600;
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 22px;
-      font-size: 1rem;
-      font-weight: bold;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-    }
-    button:active {
-      transform: scale(0.95);
-    }
-    #gameover {
-      position: fixed;
-      inset: 0;
-      background: rgba(9, 11, 15, 0.72);
-      backdrop-filter: blur(4px);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 20;
-      text-align: center;
-    }
-    .gameover-card {
-      background: rgba(20, 24, 34, 0.95);
-      border: 2px solid #ff6600;
-      border-radius: 20px;
-      padding: 28px 36px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
-    }
-    #gameover h2 {
-      font-size: 2.4rem;
-      color: #ff6600;
-      margin: 0 0 8px;
-    }
-    #gameover p {
-      font-size: 1.2rem;
-      margin: 0 0 22px;
-    }
+    body { margin: 0; overflow: hidden; background: #090b0f; font-family: system-ui, -apple-system, sans-serif; color: #fff; user-select: none; touch-action: none; }
+    #hud { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(15, 18, 25, 0.88); border: 2px solid #ff6600; border-radius: 14px; padding: 8px 20px; font-size: 1.05rem; font-weight: bold; z-index: 10; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.55); }
+    #hud span { color: #ff6600; }
+    #controls { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 10; }
+    button { background: #ff6600; color: #fff; border: none; border-radius: 12px; padding: 12px 22px; font-size: 1rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.5); }
+    button:active { transform: scale(0.95); }
+    #gameover { position: fixed; inset: 0; background: rgba(9, 11, 15, 0.72); backdrop-filter: blur(4px); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 20; text-align: center; }
+    .gameover-card { background: rgba(20, 24, 34, 0.95); border: 2px solid #ff6600; border-radius: 20px; padding: 28px 36px; box-shadow: 0 12px 40px rgba(0,0,0,0.7); }
+    #gameover h2 { font-size: 2.4rem; color: #ff6600; margin: 0 0 8px; }
+    #gameover p { font-size: 1.2rem; margin: 0 0 22px; }
+    #errBox { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: rgba(185, 28, 28, 0.92); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; display: none; z-index: 30; max-width: 90vw; }
   </style>
 </head>
 <body>
   <div id="hud">Score : <span id="score">0</span> | Pièces : <span id="coins">0</span> | Record : <span id="best">0</span></div>
-
+  <div id="errBox"></div>
   <div id="controls">
     <button id="btnLeft">⬅️</button>
     <button id="btnJump">⬆️ Sauter</button>
     <button id="btnRight">➡️</button>
   </div>
-
   <div id="gameover">
     <div class="gameover-card">
-      <h2>PERDU !</h2>
-      <p id="finalStats">Score : 0 |
+      <h2>
