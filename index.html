@@ -197,11 +197,11 @@
     }
 
     function drawRunner(x, groundY, jumpY, runCycle, tilt) {
-      // Ombre au sol (réduit légèrement quand il saute)
+      // Ombre au sol
       const shadowScale = Math.max(0.45, 1 - jumpY / 160);
       ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
       ctx.beginPath();
-      ctx.ellipse(x, groundY + 2, 22 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, groundY + 2, 23 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
       ctx.fill();
 
       const y = groundY - jumpY;
@@ -211,61 +211,68 @@
       ctx.translate(x, y);
       ctx.rotate(tilt);
 
-      // Jambes animées
+      // Jambes sombres en mouvement
       ctx.lineCap = "round";
       ctx.lineWidth = 7;
 
-      const leftLegY = swing * 9;
-      const rightLegY = -swing * 9;
-
-      ctx.strokeStyle = "#1e3a8a";
+      ctx.strokeStyle = "#18181b";
       ctx.beginPath();
       ctx.moveTo(-6, -20);
-      ctx.lineTo(-9 + swing * 6, -4 + leftLegY);
+      ctx.lineTo(-9 + swing * 6, -4 + swing * 9);
       ctx.stroke();
 
-      ctx.strokeStyle = "#1d4ed8";
+      ctx.strokeStyle = "#27272a";
       ctx.beginPath();
       ctx.moveTo(6, -20);
-      ctx.lineTo(9 - swing * 6, -4 + rightLegY);
+      ctx.lineTo(9 - swing * 6, -4 - swing * 9);
       ctx.stroke();
 
-      // Bras animés
-      ctx.strokeStyle = "#f4a261";
-      ctx.lineWidth = 5.5;
+      // Bras (veste sombre + main)
+      ctx.strokeStyle = "#1f2937";
+      ctx.lineWidth = 6.5;
       ctx.beginPath();
-      ctx.moveTo(-11, -38);
-      ctx.lineTo(-16, -25 - swing * 8);
-      ctx.moveTo(11, -38);
-      ctx.lineTo(16, -25 + swing * 8);
+      ctx.moveTo(-12, -39);
+      ctx.lineTo(-17, -26 - swing * 7);
+      ctx.moveTo(12, -39);
+      ctx.lineTo(17, -26 + swing * 7);
       ctx.stroke();
 
-      // Torse rouge / jungle
-      ctx.fillStyle = "#ef4444";
+      // Torse : t-shirt noir et veste sombre ouverte
+      ctx.fillStyle = "#111827";
       ctx.beginPath();
-      ctx.roundRect(-11, -42, 22, 24, 6);
+      ctx.roundRect(-12, -43, 24, 25, 6);
       ctx.fill();
+
+      ctx.fillStyle = "#374151";
+      ctx.fillRect(-12, -43, 6, 25);
+      ctx.fillRect(6, -43, 6, 25);
 
       // Tête
-      ctx.fillStyle = "#f6bd85";
+      ctx.fillStyle = "#e6b89c";
       ctx.beginPath();
-      ctx.arc(0, -52, 11, 0, Math.PI * 2);
+      ctx.arc(0, -53, 11.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Cheveux sombres ébouriffés
-      ctx.fillStyle = "#291d18";
+      // Barbe courte poivre et sel (sombre avec touches gris clair)
+      ctx.fillStyle = "#3f3f46";
       ctx.beginPath();
-      ctx.arc(0, -55, 11.5, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.arc(0, -50, 11, 0.15 * Math.PI, 0.85 * Math.PI);
       ctx.fill();
+
+      ctx.fillStyle = "#d4d4d8";
       ctx.beginPath();
-      ctx.moveTo(-8, -62);
-      ctx.lineTo(-13, -68);
-      ctx.lineTo(-3, -65);
-      ctx.lineTo(2, -70);
-      ctx.lineTo(7, -64);
-      ctx.lineTo(13, -67);
-      ctx.lineTo(9, -60);
-      ctx.closePath();
+      ctx.arc(0, -47.5, 6.5, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.fill();
+
+      // Casquette grise
+      ctx.fillStyle = "#6b7280";
+      ctx.beginPath();
+      ctx.arc(0, -56, 12, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#4b5563";
+      ctx.beginPath();
+      ctx.roundRect(-13, -58, 26, 5, 2.5);
       ctx.fill();
 
       ctx.restore();
@@ -281,9 +288,7 @@
           scoreEl.textContent = score;
         }
 
-        const prevLane = currentLane;
         currentLane += (laneIndex - currentLane) * 0.22;
-        const tilt = (currentLane - prevLane) * 1.4;
 
         if (jumpOffset > 0 || jumpVel > 0) {
           jumpOffset += jumpVel;
