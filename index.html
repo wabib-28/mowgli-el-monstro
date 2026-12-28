@@ -29,7 +29,7 @@
     const canvas = document.getElementById("jeu");
     const ctx = canvas.getContext("2d");
 
-    // 1. Chargement des 2 photos (doivent être dans le même dossier que ce fichier)
+    // 1. Chargement des 2 photos (à placer dans le même dossier que ce fichier HTML)
     const photo1 = new Image();
     photo1.src = "photo1.jpg";
 
@@ -52,11 +52,11 @@
       ctx.fillStyle = "#3b2f2f";
       ctx.fillRect(x, y, w + 20, h + 20);
 
-      // Photo incrustée
-      if (img.complete) {
+      // Photo incrustée (ou rectangle gris si l'image n'est pas encore chargée/trouvée)
+      if (img.complete && img.naturalWidth > 0) {
         ctx.drawImage(img, x + 10, y + 10, w, h);
       } else {
-        ctx.fillStyle = "#777";
+        ctx.fillStyle = "#666";
         ctx.fillRect(x + 10, y + 10, w, h);
       }
     }
