@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mowgli el monstro</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #141e18;
+      color: #f4f7f5;
+      font-family: system-ui, sans-serif;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.8rem; }
+    #hud { margin-bottom: 10px; font-size: 1.1rem; }
+    canvas {
+      background: #1f3326;
+      border: 3px solid #4ade80;
+      border-radius: 10px;
+      max-width: 95vw;
+    }
+    button {
+      margin-top: 12px;
+      padding: 8px 16px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background: #4ade80;
+      color: #0f172a;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mowgli el monstro</h1>
+  <div id="hud">Score : <span id="score">0</span> | État : <span id="status">En jeu</span></div>
+  <canvas id="game" width="420" height="420"></canvas>
+  <button id="restart">Rejouer</button>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const statusEl = document.getElementById("status");
+    const restartBtn = document.getElementById("restart");
+
+    let score, gameOver, keys, mowgli, fruit, monstro;
+
+    function resetGame() {
+      score = 0;
+      gameOver = false;
+      keys = {};
+      mowgli = { x: 210, y: 340, size: 28, speed: 4.2 };
+      fruit = { x: 120, y: 120, size: 24 };
+      monstro = { x: 210, y: 70, size: 32, vx: 2.2, vy: 1.8 };
+      scoreEl.textContent = score;
+      statusEl.textContent = "En jeu";
+    }
+
+    function moveFruit() {
+      fruit.x = 30 + Math.random() * (canvas.width - 60);
+      fruit.y = 30 + Math.random() * (canvas.height - 60);
+    }
+
+    function hit(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y) < (a.size + b.size) * 0.45;
+    }
+
+    window.addEventListener("keydown", (e) => (keys[e.key] = true));
+    window.addEventListener("keyup", (e) => (keys[e.key] = false));
+    restartBtn.addEventListener("click", resetGame);
+
+    function loop() {
+      if (!gameOver) {
+        if (keys["ArrowLeft"] || keys["a"] || keys["q"]) mowgli.x -= mowgli.speed;
+        if (keys["ArrowRight"] || keys["d"]) mowgli.x += mowgli.speed;
+        if (keys["ArrowUp"] || keys["w"] || keys["z"]) mowgli.y -= mowgli.speed;
+        if (keys["ArrowDown"] || keys["s"]) mowgli.y += mowgli.speed;
+
+        mowgli.x = Math.max(20, Math.min(canvas.width - 20, mowgli.x));
+        mowgli.y = Math.max(20, Math.min(canvas.height - 20, mowgli.y));
+
+        monstro.x += monstro.vx;
+        monstro.y += monstro.vy;
+        if (monstro.x < 20 || monstro.x > canvas.width - 20) monstro.vx *= -1;
+        if (monstro.y < 20 || monstro.y > canvas.height - 20) monstro.vy *= -1;
+
+        if (hit(mowgli, fruit)) {
+          score += 1;
+          scoreEl.textContent = score;
+          monstro.vx *= 1.06;
+          monstro.vy *= 1.06;
+          moveFruit();
+        }
+
+        if (hit(mowgli, monstro)) {
+          gameOver = true;
+          statusEl.textContent = "Attrapé par El Monstro !";
+        }
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.font = "26px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🍎", fruit.x, fruit.y);
+      ctx.fillText("👾", monstro.x, monstro.y);
+      ctx.fillText("🧒", mowgli.x, mowgli.y);
+
+      requestAnimationFrame(loop);
+    }
+
+    resetGame();
+    loop();
+  </script>
+</body>
+</html>
